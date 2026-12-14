@@ -1,0 +1,28 @@
+Name: apk-shelf
+Version: %{app_version}
+Release: 1
+# SUMMARIES
+License: Unknown
+Vendor: SmushyTaco
+
+# Keep the bundled JVM private and leave the jpackage binaries intact.
+AutoReqProv: no
+%global __os_install_post %{nil}
+%global debug_package %{nil}
+Requires: gtk3, glibc, libstdc++, libXtst, libXi, libXrender, fontconfig, freetype, zlib
+Recommends: libsecret
+
+# DESCRIPTIONS
+
+%install
+mkdir -p "%{buildroot}"
+cp -a "$APK_SHELF_ROOT/." "%{buildroot}/"
+
+%files
+%defattr(-,root,root,-)
+/opt/apk-shelf
+/usr/bin/apk-shelf
+/usr/share/metainfo/com.smushytaco.apkshelf.metainfo.xml
+/usr/share/applications/com.smushytaco.apkshelf.desktop
+/usr/share/icons/hicolor/scalable/apps/com.smushytaco.apkshelf.svg
+/usr/share/icons/hicolor/*/apps/com.smushytaco.apkshelf.png

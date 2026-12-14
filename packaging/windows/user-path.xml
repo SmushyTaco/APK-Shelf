@@ -1,0 +1,7 @@
+<Component Id="ApkShelfUserPath" Directory="INSTALLDIR" Guid="DC8661D9-ED1C-481E-99C6-E252A959A74F"
+           Condition="ADD_TO_PATH = &quot;1&quot;">
+    <RegistryValue Root="HKCU" Key="Software\SmushyTaco\APKShelf" Name="CliPath"
+                   Type="string" Value="[INSTALLDIR]" KeyPath="yes"/>
+    <Environment Id="ApkShelfPath" Name="PATH" Action="set" Part="last" Value="[INSTALLDIR]"
+                 Permanent="no" System="no"/>
+</Component>

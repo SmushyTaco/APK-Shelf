@@ -1,0 +1,91 @@
+name: Desktop packages
+
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-2022, target: windows-x64 }
+          - { runner: macos-15-intel, target: macos-x64 }
+          - { runner: macos-15, target: macos-arm64 }
+          - { runner: ubuntu-24.04, target: linux-x64 }
+          - { runner: ubuntu-24.04-arm, target: linux-arm64 }
+    env:
+      APK_SHELF_UI_TESTS: 'true'
+      APK_SHELF_NATIVE_TESTS: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build Windows ZIP and MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:RUNNER_TEMP\wix;$env:PATH"
+          dotnet tool install --tool-path "$env:RUNNER_TEMP\wix" wix --version 5.0.2
+          wix extension add -g WixToolset.Util.wixext/5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          $env:APK_SHELF_MINGW_CC = (Get-Command gcc.exe -ErrorAction Stop).Source
+          .\gradlew.bat --no-daemon test packageAll
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $package = Get-Item 'build/distributions/APK-Shelf-*-windows-x64.msi'
+          .\packaging\windows\verify-msi.ps1 -Package $package.FullName
+          $env:APK_SHELF_HOME = "$env:RUNNER_TEMP\empty shelf"
+          $cli = '.\build\windows\APK Shelf\apk-shelf.exe'
+          & $cli --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $result = & $cli list --json | ConvertFrom-Json
+          if ($LASTEXITCODE -or !$result.ok -or $result.data.Count) { throw "CLI smoke test failed" }
+          python -c "import subprocess,sys; s=subprocess.check_output([sys.argv[1], '--lang', 'ja', '--help']).decode('utf-8'); assert '表示言語' in s" $cli
+      - name: Build macOS app ZIP, DMG and PKG
+        if: runner.os == 'macOS'
+        run: |
+          bash ./gradlew --no-daemon test packageAll
+          export APK_SHELF_HOME="$RUNNER_TEMP/empty shelf"
+          cli="build/macos/APK Shelf.app/Contents/MacOS/apk-shelf"
+          "$cli" --version
+          "$cli" list --json | python3 -c 'import json,sys; x=json.load(sys.stdin); assert x["ok"] and not x["data"]'
+          hdiutil verify build/distributions/*.dmg
+          pkg=$(echo build/distributions/*.pkg)
+          installer -showChoicesXML -pkg "$pkg" -target / > "$RUNNER_TEMP/choices.xml"
+          grep -q 'command' "$RUNNER_TEMP/choices.xml"
+          pkgutil --expand-full "$pkg" "$RUNNER_TEMP/expanded"
+          bash packaging/macos/verify.sh "$RUNNER_TEMP/expanded"
+          test -x "$RUNNER_TEMP/expanded/Application.pkg/Payload/APK Shelf.app/Contents/MacOS/apk-shelf"
+          test "$(readlink "$RUNNER_TEMP/expanded/Command.pkg/Payload/apk-shelf")" = "/Applications/APK Shelf.app/Contents/MacOS/apk-shelf"
+          "$cli" install-cli --bin "$RUNNER_TEMP/cli bin"
+          "$RUNNER_TEMP/cli bin/apk-shelf" --version
+          "$cli" uninstall-cli --bin "$RUNNER_TEMP/cli bin"
+          test ! -L "$RUNNER_TEMP/cli bin/apk-shelf"
+      - name: Install Linux packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth dbus-x11 gnome-keyring libsecret-1-0 libgtk-3-0t64 \
+            rpm rpm2cpio cpio dpkg-dev desktop-file-utils appstream appstream-compose flatpak zsync fonts-noto-core fonts-noto-cjk
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08
+      - name: Build and inspect all five Linux formats
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          xvfb-run -a dbus-run-session -- bash packaging/linux/ci.sh
+      - name: Upload native packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: APK-Shelf-${{ matrix.target }}
+          path: build/distributions/APK-Shelf-*-${{ matrix.target }}.*
+          if-no-files-found: error
+          compression-level: 0

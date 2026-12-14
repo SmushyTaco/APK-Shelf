@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>APK Shelf</title>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <options customize="always" require-scripts="false" rootVolumeOnly="true" hostArchitectures="HOST_ARCH"/>
+    <choices-outline>
+        <line choice="application"/>
+        <line choice="command"/>
+    </choices-outline>
+    <choice id="application" title="APK Shelf" start_enabled="false" start_selected="true">
+        <pkg-ref id="com.smushytaco.apkshelf.app"/>
+    </choice>
+    <choice id="command" title="CLI_TITLE" start_selected="false"
+            description="CLI_DESCRIPTION">
+        <pkg-ref id="com.smushytaco.apkshelf.cli"/>
+    </choice>
+    <pkg-ref id="com.smushytaco.apkshelf.app">#Application.pkg</pkg-ref>
+    <pkg-ref id="com.smushytaco.apkshelf.cli">#Command.pkg</pkg-ref>
+</installer-gui-script>

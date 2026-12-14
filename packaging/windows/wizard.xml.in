@@ -1,0 +1,259 @@
+<!-- Included in jpackage's Product. Labels are MSI formatted properties set before UI. -->
+<Binary Id="ShelfResources" SourceFile="@DLL@"/>
+<CustomAction Id="SelectLanguage" BinaryKey="ShelfResources" DllEntry="SelectLanguage" Execute="immediate" Return="check"/>
+<Property Id="SHELF_LANG" Secure="yes"/>
+<Property Id="DefaultUIFont" Value="ShelfNormal"/>
+<Property Id="ShelfRestart" Value="Keep"/>
+<Property Id="ErrorDialog" Value="ShelfErrorDlg"/>
+<Property Id="ARPNOMODIFY" Value="1"/>
+<Condition Message="[SUnsupported]">Installed OR (VersionNT &gt;= 600)</Condition>
+<UI>
+    <TextStyle Id="ShelfNormal" FaceName="Segoe UI" Size="9"/>
+    <TextStyle Id="ShelfTitle" FaceName="Segoe UI" Size="13" Bold="yes"/>
+    <Dialog Id="ShelfShortcutPromptDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[ProductName]  [ProductVersion]"/>
+        <Control Id="Folder" Type="Text" X="18" Y="42" Width="364" Height="16" NoPrefix="yes" Text="[SFolder]"/>
+        <Control Id="Destination" Type="Text" X="18" Y="60" Width="364" Height="32" NoPrefix="yes" Text="[INSTALLDIR] "/>
+        <Control Id="Desktop" Type="CheckBox" X="18" Y="96" Width="364" Height="24" Property="JP_INSTALL_DESKTOP_SHORTCUT" CheckBoxValue="1" Text="[SDesktop]"/>
+        <Control Id="StartMenu" Type="CheckBox" X="18" Y="124" Width="364" Height="24" Property="JP_INSTALL_STARTMENU_SHORTCUT" CheckBoxValue="1" Text="[SStart]"/>
+        <Control Id="AddToUserPath" Type="CheckBox" X="18" Y="152" Width="364" Height="24" Property="ADD_TO_PATH" CheckBoxValue="1" Text="[SPath]"/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Next" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SNext]" Default="yes">
+            <Publish Event="NewDialog" Value="ShelfInstallDlg" Order="1">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SCancel]" Cancel="yes">
+            <Publish Event="SpawnDialog" Value="ShelfCancelDlg" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfMaintenanceDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[ProductName]  [ProductVersion]"/>
+        <Control Id="Folder" Type="Text" X="18" Y="44" Width="364" Height="40" NoPrefix="yes" Text="[INSTALLDIR] "/>
+        <Control Id="Repair" Type="PushButton" X="18" Y="92" Width="364" Height="23" Text="[SRepair]" Default="yes">
+            <Publish Event="NewDialog" Value="ShelfRepairDlg" Order="1">1</Publish>
+        </Control>
+        <Control Id="Remove" Type="PushButton" X="18" Y="126" Width="364" Height="23" Text="[SRemove]">
+            <Publish Event="NewDialog" Value="ShelfRemoveDlg" Order="1">1</Publish>
+        </Control>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Close" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SClose]" Cancel="yes">
+            <Publish Event="EndDialog" Value="Exit" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <!-- MSI requires a trailing space on formatted text in TrackDiskSpace dialogs. -->
+    <Dialog Id="ShelfInstallDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]" TrackDiskSpace="yes">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[SInstall]  ·  [ProductName]"/>
+        <Control Id="Ready" Type="Text" X="18" Y="54" Width="364" Height="24" NoPrefix="yes" Text="[SReady]  ·  [ProductVersion] "/>
+        <Control Id="Destination" Type="Text" X="18" Y="90" Width="364" Height="56" NoPrefix="yes" Text="[INSTALLDIR] "/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Back" Type="PushButton" X="18" Y="198" Width="108" Height="23" Text="[SBack]">
+            <Publish Event="NewDialog" Value="ShelfShortcutPromptDlg" Order="1">1</Publish>
+        </Control>
+        <Control Id="Install" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SInstall]" Default="yes">
+            <Publish Event="SpawnDialog" Value="ShelfOutOfRbDiskDlg" Order="3">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0</Publish>
+            <Publish Event="SpawnDialog" Value="ShelfOutOfDiskDlg" Order="4">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace &lt;&gt; 0</Publish>
+            <Publish Event="EndDialog" Value="Return" Order="5">OutOfDiskSpace &lt;&gt; 1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SCancel]" Cancel="yes">
+            <Publish Event="SpawnDialog" Value="ShelfCancelDlg" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfRepairDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]" TrackDiskSpace="yes">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[SRepair]  ·  [ProductName]"/>
+        <Control Id="Ready" Type="Text" X="18" Y="54" Width="364" Height="24" NoPrefix="yes" Text="[SReady]  ·  [ProductVersion] "/>
+        <Control Id="Destination" Type="Text" X="18" Y="90" Width="364" Height="56" NoPrefix="yes" Text="[INSTALLDIR] "/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Back" Type="PushButton" X="18" Y="198" Width="108" Height="23" Text="[SBack]">
+            <Publish Event="NewDialog" Value="ShelfMaintenanceDlg" Order="1">1</Publish>
+        </Control>
+        <Control Id="Repair" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SRepair]" Default="yes">
+            <Publish Event="ReinstallMode" Value="ecmus" Order="1">OutOfDiskSpace &lt;&gt; 1</Publish>
+            <Publish Event="Reinstall" Value="All" Order="2">OutOfDiskSpace &lt;&gt; 1</Publish>
+            <Publish Event="SpawnDialog" Value="ShelfOutOfRbDiskDlg" Order="3">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0</Publish>
+            <Publish Event="SpawnDialog" Value="ShelfOutOfDiskDlg" Order="4">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace &lt;&gt; 0</Publish>
+            <Publish Event="EndDialog" Value="Return" Order="5">OutOfDiskSpace &lt;&gt; 1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SCancel]" Cancel="yes">
+            <Publish Event="SpawnDialog" Value="ShelfCancelDlg" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfRemoveDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]" TrackDiskSpace="yes">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[SRemove]  ·  [ProductName]"/>
+        <Control Id="Ready" Type="Text" X="18" Y="54" Width="364" Height="24" NoPrefix="yes" Text="[SReady]  ·  [ProductVersion] "/>
+        <Control Id="Destination" Type="Text" X="18" Y="90" Width="364" Height="56" NoPrefix="yes" Text="[INSTALLDIR] "/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Back" Type="PushButton" X="18" Y="198" Width="108" Height="23" Text="[SBack]">
+            <Publish Event="NewDialog" Value="ShelfMaintenanceDlg" Order="1">1</Publish>
+        </Control>
+        <Control Id="Remove" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SRemove]">
+            <Publish Event="Remove" Value="All" Order="1">OutOfDiskSpace &lt;&gt; 1</Publish>
+            <Publish Event="SpawnDialog" Value="ShelfOutOfRbDiskDlg" Order="3">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0</Publish>
+            <Publish Event="SpawnDialog" Value="ShelfOutOfDiskDlg" Order="4">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace &lt;&gt; 0</Publish>
+            <Publish Event="EndDialog" Value="Return" Order="5">OutOfDiskSpace &lt;&gt; 1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SCancel]" Cancel="yes">
+            <Publish Event="SpawnDialog" Value="ShelfCancelDlg" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfUpdateDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]" TrackDiskSpace="yes">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[SUpdate]  ·  [ProductName]"/>
+        <Control Id="Ready" Type="Text" X="18" Y="54" Width="364" Height="24" NoPrefix="yes" Text="[SReady]  ·  [ProductVersion] "/>
+        <Control Id="Destination" Type="Text" X="18" Y="90" Width="364" Height="56" NoPrefix="yes" Text="[INSTALLDIR] "/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Update" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SUpdate]" Default="yes">
+            <Publish Event="SpawnDialog" Value="ShelfOutOfRbDiskDlg" Order="3">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0</Publish>
+            <Publish Event="SpawnDialog" Value="ShelfOutOfDiskDlg" Order="4">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace &lt;&gt; 0</Publish>
+            <Publish Event="EndDialog" Value="Return" Order="5">OutOfDiskSpace &lt;&gt; 1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SCancel]" Cancel="yes">
+            <Publish Event="SpawnDialog" Value="ShelfCancelDlg" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfResumeDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]" TrackDiskSpace="yes">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[SInstall]  ·  [ProductName]"/>
+        <Control Id="Ready" Type="Text" X="18" Y="54" Width="364" Height="24" NoPrefix="yes" Text="[SReady]  ·  [ProductVersion] "/>
+        <Control Id="Destination" Type="Text" X="18" Y="90" Width="364" Height="56" NoPrefix="yes" Text="[INSTALLDIR] "/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Install" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SInstall]" Default="yes">
+            <Publish Event="SpawnDialog" Value="ShelfOutOfRbDiskDlg" Order="3">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0</Publish>
+            <Publish Event="SpawnDialog" Value="ShelfOutOfDiskDlg" Order="4">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace &lt;&gt; 0</Publish>
+            <Publish Event="EndDialog" Value="Return" Order="5">OutOfDiskSpace &lt;&gt; 1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SCancel]" Cancel="yes">
+            <Publish Event="SpawnDialog" Value="ShelfCancelDlg" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfProgressDlg" Width="400" Height="236" Title="[ProductName] - [SSetup]" Modeless="yes">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[ProductName]  [ProductVersion]"/>
+        <Control Id="Wait" Type="Text" X="18" Y="64" Width="364" Height="24" NoPrefix="yes" Text="[SWait]"/>
+        <Control Id="ProgressBar" Type="ProgressBar" X="18" Y="105" Width="364" Height="14" ProgressBlocks="yes"><Subscribe Event="SetProgress" Attribute="Progress"/></Control>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Cancel" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SCancel]" Cancel="yes">
+            <Publish Event="SpawnDialog" Value="ShelfCancelDlg" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfCancelDlg" Width="400" Height="128" Title="[ProductName] - [SSetup]">
+        <Control Id="Message" Type="Text" X="18" Y="19" Width="364" Height="64" NoPrefix="yes" Text="[SCancelQuestion]"/>
+        <Control Id="Yes" Type="PushButton" X="158" Y="91" Width="108" Height="23" Text="[SYes]">
+            <Publish Event="EndDialog" Value="Exit" Order="2">1</Publish>
+        </Control>
+        <Control Id="No" Type="PushButton" X="274" Y="91" Width="108" Height="23" Text="[SNo]" Default="yes" Cancel="yes">
+            <Publish Event="EndDialog" Value="Return" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfOutOfDiskDlg" Width="400" Height="128" Title="[ProductName] - [SSetup]">
+        <Control Id="Message" Type="Text" X="18" Y="19" Width="364" Height="64" NoPrefix="yes" Text="[SDisk]"/>
+        <Control Id="OK" Type="PushButton" X="274" Y="91" Width="108" Height="23" Text="[SOk]" Default="yes" Cancel="yes">
+            <Publish Event="EndDialog" Value="Return" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfOutOfRbDiskDlg" Width="400" Height="128" Title="[ProductName] - [SSetup]">
+        <Control Id="Message" Type="Text" X="18" Y="19" Width="364" Height="64" NoPrefix="yes" Text="[SRollback]"/>
+        <Control Id="Yes" Type="PushButton" X="158" Y="91" Width="108" Height="23" Text="[SYes]">
+            <Publish Event="EnableRollback" Value="False" Order="1">1</Publish>
+            <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
+        </Control>
+        <Control Id="No" Type="PushButton" X="274" Y="91" Width="108" Height="23" Text="[SNo]" Default="yes" Cancel="yes">
+            <Publish Event="EndDialog" Value="Return" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfExitDialog" Width="400" Height="236" Title="[ProductName] - [SSetup]">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[ProductName]  [ProductVersion]"/>
+        <Control Id="Message" Type="Text" X="18" Y="72" Width="364" Height="64" NoPrefix="yes" Text="[SFinished]"/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Finish" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SClose]" Default="yes" Cancel="yes">
+            <Publish Event="EndDialog" Value="Return" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfFatalError" Width="400" Height="236" Title="[ProductName] - [SSetup]">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[ProductName]  [ProductVersion]"/>
+        <Control Id="Message" Type="Text" X="18" Y="72" Width="364" Height="64" NoPrefix="yes" Text="[SFailed]"/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Finish" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SClose]" Default="yes" Cancel="yes">
+            <Publish Event="EndDialog" Value="Exit" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfUserExit" Width="400" Height="236" Title="[ProductName] - [SSetup]">
+        <Control Id="Title" Type="Text" X="18" Y="13" Width="364" Height="24" NoPrefix="yes" Text="{\ShelfTitle}[ProductName]  [ProductVersion]"/>
+        <Control Id="Message" Type="Text" X="18" Y="72" Width="364" Height="64" NoPrefix="yes" Text="[SCancelled]"/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Finish" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SClose]" Default="yes" Cancel="yes">
+            <Publish Event="EndDialog" Value="Exit" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="FilesInUse" Width="400" Height="236" Title="[ProductName] - [SSetup]" KeepModeless="yes">
+        <Control Id="Description" Type="Text" X="18" Y="12" Width="364" Height="29" NoPrefix="yes" Text="[SBusy]"/>
+        <Control Id="List" Type="ListBox" X="18" Y="44" Width="364" Height="80" Property="FileInUseProcess" Sunken="yes"/>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="Retry" Type="PushButton" X="18" Y="198" Width="108" Height="23" Text="[SRetry]" Default="yes">
+            <Publish Event="EndDialog" Value="Retry" Order="1">1</Publish>
+        </Control>
+        <Control Id="Ignore" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SIgnore]">
+            <Publish Event="EndDialog" Value="Ignore" Order="1">1</Publish>
+        </Control>
+        <Control Id="Close" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SClose]" Cancel="yes">
+            <Publish Event="EndDialog" Value="Exit" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="MsiRMFilesInUse" Width="400" Height="236" Title="[ProductName] - [SSetup]" KeepModeless="yes">
+        <Control Id="Description" Type="Text" X="18" Y="12" Width="364" Height="29" NoPrefix="yes" Text="[SBusy]"/>
+        <Control Id="List" Type="ListBox" X="18" Y="44" Width="364" Height="80" Property="FileInUseProcess" Sunken="yes"/>
+        <Control Id="Options" Type="RadioButtonGroup" X="18" Y="130" Width="364" Height="51" Property="ShelfRestart">
+            <RadioButtonGroup Property="ShelfRestart">
+                <RadioButton Value="Close" X="0" Y="0" Width="360" Height="23" Text="[SRestart]"/>
+                <RadioButton Value="Keep" X="0" Y="25" Width="360" Height="23" Text="[SReboot]"/>
+            </RadioButtonGroup>
+        </Control>
+        <Control Id="Line" Type="Line" X="0" Y="185" Width="400" Height="0"/>
+        <Control Id="OK" Type="PushButton" X="158" Y="198" Width="108" Height="23" Text="[SOk]" Default="yes">
+            <Publish Event="RMShutdownAndRestart" Value="0" Order="1">ShelfRestart = &quot;Close&quot;</Publish>
+            <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
+        </Control>
+        <Control Id="Close" Type="PushButton" X="274" Y="198" Width="108" Height="23" Text="[SClose]" Cancel="yes">
+            <Publish Event="EndDialog" Value="Exit" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+    <Dialog Id="ShelfErrorDlg" Width="400" Height="192" Title="[ProductName] - [SSetup]" ErrorDialog="yes">
+        <Control Id="ErrorText" Type="Text" TabSkip="no" X="18" Y="14" Width="364" Height="125" NoPrefix="yes" Text="[SFailed]"/>
+        <Control Id="Y" Type="PushButton" X="146" Y="154" Width="108" Height="23" Text="[SYes]" TabSkip="yes">
+            <Publish Event="EndDialog" Value="ErrorYes" Order="1">1</Publish>
+        </Control>
+        <Control Id="N" Type="PushButton" X="146" Y="154" Width="108" Height="23" Text="[SNo]" TabSkip="yes">
+            <Publish Event="EndDialog" Value="ErrorNo" Order="1">1</Publish>
+        </Control>
+        <Control Id="A" Type="PushButton" X="146" Y="154" Width="108" Height="23" Text="[SCancel]" TabSkip="yes">
+            <Publish Event="EndDialog" Value="ErrorAbort" Order="1">1</Publish>
+        </Control>
+        <Control Id="C" Type="PushButton" X="146" Y="154" Width="108" Height="23" Text="[SCancel]" TabSkip="yes">
+            <Publish Event="EndDialog" Value="ErrorCancel" Order="1">1</Publish>
+        </Control>
+        <Control Id="O" Type="PushButton" X="146" Y="154" Width="108" Height="23" Text="[SOk]" TabSkip="yes">
+            <Publish Event="EndDialog" Value="ErrorOk" Order="1">1</Publish>
+        </Control>
+        <Control Id="R" Type="PushButton" X="146" Y="154" Width="108" Height="23" Text="[SRetry]" TabSkip="yes">
+            <Publish Event="EndDialog" Value="ErrorRetry" Order="1">1</Publish>
+        </Control>
+        <Control Id="I" Type="PushButton" X="146" Y="154" Width="108" Height="23" Text="[SIgnore]" TabSkip="yes">
+            <Publish Event="EndDialog" Value="ErrorIgnore" Order="1">1</Publish>
+        </Control>
+    </Dialog>
+</UI>
+<InstallUISequence>
+    <Custom Action="SelectLanguage" Sequence="1">1</Custom>
+    <Show Dialog="ShelfShortcutPromptDlg" Sequence="1295" Condition="NOT Installed AND NOT RESUME"/>
+    <Show Dialog="ShelfUpdateDlg" Sequence="1296" Condition="Installed AND PATCH AND NOT RESUME AND NOT Preselected"/>
+    <Show Dialog="ShelfMaintenanceDlg" Sequence="1297" Condition="Installed AND NOT PATCH AND NOT RESUME AND NOT Preselected"/>
+    <Show Dialog="ShelfResumeDlg" Sequence="1298" Condition="RESUME OR (Installed AND Preselected)"/>
+    <Show Dialog="ShelfProgressDlg" Sequence="1299"/>
+    <Show Dialog="ShelfExitDialog" OnExit="success"/>
+    <Show Dialog="ShelfUserExit" OnExit="cancel"/>
+    <Show Dialog="ShelfFatalError" OnExit="error"/>
+</InstallUISequence>
+<AdminUISequence>
+    <Custom Action="SelectLanguage" Sequence="1">1</Custom>
+    <Show Dialog="ShelfExitDialog" OnExit="success"/>
+    <Show Dialog="ShelfUserExit" OnExit="cancel"/>
+    <Show Dialog="ShelfFatalError" OnExit="error"/>
+</AdminUISequence>
+<InstallExecuteSequence>
+    <Custom Action="SelectLanguage" Sequence="1">1</Custom>
+</InstallExecuteSequence>

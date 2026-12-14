@@ -1,0 +1,95 @@
+package com.smushytaco.apkshelf
+
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.w3c.dom.Element
+import java.io.File
+import java.security.MessageDigest
+import java.util.*
+import javax.xml.parsers.DocumentBuilderFactory
+
+class InstallerResourcesTest {
+    private val generated = File("build/generated/installer")
+    private val linux = generated.resolve("linux")
+    private val id = "com.smushytaco.apkshelf"
+    private val catalogs = File("src/main/resources/com/smushytaco/apkshelf/lang").listFiles()!!
+        .filter { it.name.startsWith("messages") && it.extension == "properties" }
+        .associate { file ->
+            val tag = file.nameWithoutExtension.removePrefix("messages").trimStart('_').replace('_', '-').ifEmpty { "en" }
+            tag to Properties().apply { file.reader(Charsets.UTF_8).use { load(it) } }
+        }
+
+    @Test fun localizedPagesAndHelpersCoverEveryCatalog() {
+        assertTrue(catalogs.size >= 59)
+        val helpers = listOf("flatpak-cli.sh", "preinstall.sh", "install-desktop.sh", "open-installer.sh")
+            .map { generated.resolve(it).readText() }
+        val xml = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        for ([tag, strings] in catalogs) {
+            val folder = generated.resolve("mac/$tag.lproj")
+            fun page(name: String): Element {
+                val html = folder.resolve("$name.html").readText().substringAfter("<!doctype html>")
+                val root = xml.parse(html.byteInputStream()).documentElement
+                assertEquals(tag, root.getAttribute("lang"))
+                return root
+            }
+            val intro = page("welcome")
+            assertTrue(intro.textContent.contains(strings.getProperty("distribution.summary")), tag)
+            assertTrue(intro.textContent.contains(strings.getProperty("distribution.description")), tag)
+            val conclusion = page("conclusion")
+            assertTrue(conclusion.textContent.contains(strings.getProperty("distribution.launch")), tag)
+            assertTrue(conclusion.textContent.contains(strings.getProperty("installer.finished")), tag)
+            if (tag in listOf("he", "ur", "ar", "arz", "fa-AF", "ckb", "ps")) assertEquals("rtl", intro.getAttribute("dir"))
+            val labels = folder.resolve("Localizable.strings").readText()
+            assertTrue("CLI_TITLE" in labels && "CLI_DESCRIPTION" in labels && "/usr/local/bin" in labels, tag)
+            for (script in helpers) {
+                assertTrue("${tag.lowercase()}|${tag.lowercase()}-*)" in script, tag)
+                assertFalse("# INSTALLER_MESSAGES" in script)
+                assertFalse('\r' in script)
+            }
+            assertTrue("cli.existing:$tag)" in helpers[0] && "cli.existing:$tag)" in helpers[1], tag)
+        }
+    }
+
+    @Test fun allLinuxMetadataMatchesTheCatalogs() {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(linux.resolve("$id.metainfo.xml"))
+        fun translations(element: String): Map<String, String> {
+            val nodes = doc.getElementsByTagName(element)
+            return (0 until nodes.length).associate {
+                val node = nodes.item(it) as Element
+                node.getAttribute("xml:lang").ifEmpty { "en" } to node.textContent
+            }.also { assertEquals(nodes.length, it.size) }
+        }
+        val summaries = translations("summary")
+        val descriptions = translations("p")
+        val desktop = linux.resolve("$id.desktop").readLines()
+        val spec = linux.resolve("apk-shelf.spec").readText()
+        val original = linux.resolve("description").readText().removePrefix("Description: ")
+        val digest = MessageDigest.getInstance("MD5").digest(original.toByteArray()).toHexString()
+        assertEquals(summaries.keys, descriptions.keys)
+        assertEquals(summaries.size, linux.resolve("i18n").listFiles()!!.size)
+        val exceptions = mapOf("zh-Hans" to "zh_CN", "zh-Hant" to "zh_TW", "sr-Latn" to "sr@latin",
+            "sr-Cyrl" to "sr", "fa-IR-x-tehrani" to "fa_IR@tehrani")
+        for ([tag, strings] in catalogs) {
+            val locale = exceptions[tag] ?: tag.replace('-', '_')
+            assertEquals(strings.getProperty("distribution.summary"), summaries[locale], tag)
+            assertEquals(strings.getProperty("distribution.description"), descriptions[locale], tag)
+        }
+        for ([locale, summary] in summaries) {
+            val description = descriptions.getValue(locale)
+            val en = locale == "en"
+            val key = if (en) "Comment" else "Comment[$locale]"
+            assertTrue("$key=$summary" in desktop, locale)
+            val rpm = if (en) "Summary" else "Summary($locale)"
+            val header = if (en) "%description" else "%description -l $locale"
+            assertTrue("$rpm: ${summary.replace("%", "%%")}\n" in spec, locale)
+            assertTrue("$header\n${description.replace("%", "%%")}\n" in spec, locale)
+            val text = "$summary\n $description\n"
+            if (en) assertEquals(text, original)
+            assertEquals("Package: apk-shelf\nDescription-md5: $digest\nDescription-$locale: $text\n",
+                linux.resolve("i18n/Translation-$locale").readText(), locale)
+        }
+        assertEquals(summaries["arz"], summaries["ar_EG"])
+        assertEquals(summaries["zh_TW"], summaries["zh_HK"])
+        assertEquals(summaries["sr@latin"], summaries["sr_RS@latin"])
+    }
+}
