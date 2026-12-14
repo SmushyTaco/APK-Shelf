@@ -6,7 +6,20 @@ export FLATPAK_USER_DIR="$HOME/.local/share/flatpak"
 mkdir -p "$XDG_DATA_HOME"
 printf '%s' "ephemeral-ci-only" | gnome-keyring-daemon --unlock --components=secrets
 gnome-keyring-daemon --start --components=secrets
-bash ./gradlew --no-daemon test packageAll
+# A cold runner can hit Maven Central's rate limit while resolving Gradle plugins.
+# Retry only dependency throttling, never a failing test or packaging task.
+gradle_log="$RUNNER_TEMP/gradle-build.log"
+for delay in 30 90 0; do
+    if bash ./gradlew --no-daemon --console=plain test packageAll 2>&1 | tee "$gradle_log"; then
+        break
+    fi
+    if [[ $delay == 0 ]] || ! grep -q 'Received status code 429' "$gradle_log" ||
+        grep -q '^> Task .* FAILED' "$gradle_log"; then
+        exit 1
+    fi
+    echo "::warning::Dependency repository rate-limited this runner. Retrying in $delay seconds."
+    sleep "$delay"
+done
 sh packaging/check-locales.sh
 export APK_SHELF_HOME="$RUNNER_TEMP/empty shelf"
 build/linux/apk-shelf/bin/apk-shelf --version
@@ -32,12 +45,17 @@ check_metadata() {
     cmp "$metadata/$id.desktop" "$1/applications/$id.desktop"
 }
 check_icons() {
-    local share=$1 name=$2 entry="$1/applications/$2.desktop" slot
+    local share=$1 name=$2 format=${3:-} entry="$1/applications/$2.desktop" slot icon
     desktop-file-validate "$entry"
     grep -Fxq "Icon=$name" "$entry"
     cmp "$svg" "$share/icons/hicolor/scalable/apps/$name.svg"
     for slot in "${slots[@]}"; do
-        cmp "$pngs/$slot.png" "$share/icons/hicolor/$slot/apps/$name.png"
+        icon="$share/icons/hicolor/$slot/apps/$name.png"
+        if [[ $format == flatpak && $slot == 512x512@2 ]]; then
+            test ! -e "$icon"
+        else
+            cmp "$pngs/$slot.png" "$icon"
+        fi
     done
 }
 cd build/distributions
@@ -106,8 +124,8 @@ check_metadata "$flatpak_root/files/share"
 gzip -cd "$flatpak_root/files/share/app-info/xmls/$id.xml.gz" > "$tmp/catalog.xml"
 grep -q 'xml:lang="fr"' "$tmp/catalog.xml"
 grep -q 'xml:lang="ja"' "$tmp/catalog.xml"
-check_icons "$flatpak_root/files/share" "$id"
-check_icons "$flatpak_root/export/share" "$id"
+check_icons "$flatpak_root/files/share" "$id" flatpak
+check_icons "$flatpak_root/export/share" "$id" flatpak
 flatpak run com.smushytaco.apkshelf --version
 export APK_SHELF_BIN="$RUNNER_TEMP/cli bin"
 sh ./*.flatpak-cli.sh install-cli

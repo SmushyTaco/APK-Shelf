@@ -2,9 +2,8 @@ package com.smushytaco.apkshelf
 
 import com.sun.net.httpserver.HttpServer
 import uk.org.okapibarcode.backend.QrCode
-import uk.org.okapibarcode.graphics.Color
-import uk.org.okapibarcode.output.Java2DRenderer
 import java.awt.image.BufferedImage
+import java.awt.image.DataBufferInt
 import java.io.ByteArrayOutputStream
 import java.net.Inet4Address
 import java.net.InetSocketAddress
@@ -24,10 +23,20 @@ fun qrPng(text: String): ByteArray {
     }
     val scale = QR_SCALE
     val image = BufferedImage(qr.width * scale, qr.height * scale, BufferedImage.TYPE_INT_RGB)
-    val g = image.createGraphics()
-    try { Java2DRenderer(g, scale.toDouble(), Color.WHITE, Color.BLACK, 0).render(qr) }
-    finally { g.dispose() }
-    return ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+    // QR modules are whole pixels. Paint the raster directly so AWT never needs to
+    // start AppKit after the JavaFX event loop has stopped on macOS.
+    val pixels = (image.raster.dataBuffer as DataBufferInt).data
+    pixels.fill(0xffffff)
+    for (rect in qr.rectangles) {
+        val left = (qr.quietZoneHorizontal + rect.x.toInt()) * scale
+        val top = (qr.quietZoneVertical + rect.y.toInt()) * scale
+        val width = rect.width.toInt() * scale
+        for (y in top until top + rect.height.toInt() * scale) {
+            val start = y * image.width + left
+            pixels.fill(0, start, start + width)
+        }
+    }
+    return ByteArrayOutputStream().also { check(ImageIO.write(image, "png", it)) }.toByteArray()
 }
 
 class Share private constructor(private val server: HttpServer, val url: String) : AutoCloseable {

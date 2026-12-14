@@ -51,6 +51,8 @@ fi
 
 mkdir -p "$prefix/share/applications"
 for slot in 32x32 48x48 64x64 128x128 256x256 512x512 512x512@2; do
+    # Flatpak checks physical pixel dimensions even in a double-density slot.
+    if [[ $format == flatpak && $slot == 512x512@2 ]]; then continue; fi
     install -Dm644 "$pngs/$slot.png" "$prefix/share/icons/hicolor/$slot/apps/$id.png"
 done
 install -Dm644 "$svg" "$prefix/share/icons/hicolor/scalable/apps/$id.svg"

@@ -29,6 +29,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: gradle
+          cache-dependency-path: |
+            build.gradle.kts
+            settings.gradle.kts
+            gradle/libs.versions.toml
+            gradle/wrapper/gradle-wrapper.properties
       - name: Build Windows ZIP and MSI
         if: runner.os == 'Windows'
         shell: pwsh

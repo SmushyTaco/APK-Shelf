@@ -26,9 +26,9 @@ The desktop workflow in `.github/workflows/desktop.yml` builds on five native ru
 
 ## Linux icons
 
-All five Linux packages include the scalable SVG and seven square PNGs rendered directly from it at 32, 48, 64, 128, 256, 512 and 1024 pixels. The 1024 px image uses the `hicolor/512x512@2/apps` slot for a 512 px icon at double density. Desktops choose the artwork by name, size and scale. The launcher and AppImage thumbnail retain a standard 512 px PNG. DEB and RPM own all installed icon files.
+All five Linux packages include the scalable SVG and square PNGs rendered directly from it at 32, 48, 64, 128, 256 and 512 pixels. DEB, RPM, TAR.GZ and AppImage also include a 1024 px PNG in the `hicolor/512x512@2/apps` slot for double-density displays. Desktops choose the artwork by name, size and scale. The launcher and AppImage thumbnail use a 512 px PNG.
 
-[Flatpak's published icon guidance](https://docs.flatpak.org/en/latest/conventions.html#application-icons) lists 512×512 as the maximum. The local bundle also supplies the optional double-density asset. CI checks both its packaged and exported files. A desktop or distribution service may ignore the extra size.
+[Flatpak limits exported PNGs to 512×512 pixels](https://docs.flatpak.org/en/latest/conventions.html#application-icons), even in double-density slots. CI checks that both the bundle and its desktop exports contain the SVG and all six supported PNG sizes and omit the 1024 px PNG.
 
 ## Implementation
 

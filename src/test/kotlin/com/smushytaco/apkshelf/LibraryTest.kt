@@ -364,6 +364,22 @@ class LibraryTest {
         assertEquals(1, lib.root.resolve("packages").listDirectoryEntries().size)
     }
 
+    @Test fun shareQrPreservesQuietZoneAndFinderPattern() {
+        val image = ImageIO.read(qrPng("https://example.org/example.apk").inputStream())
+        assertEquals(image.width, image.height)
+        assertEquals(0, image.width % QR_SCALE)
+        val border = 4 * QR_SCALE
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            val edge = minOf(x, y, image.width - 1 - x, image.height - 1 - y)
+            if (edge < border) assertEquals(0xffffff, image.getRGB(x, y) and 0xffffff)
+        }
+        // The top-left finder is a black 7×7 square, a white ring and a black 3×3 center.
+        for (y in 0 until 7 * QR_SCALE) for (x in 0 until 7 * QR_SCALE) {
+            val ring = maxOf(kotlin.math.abs(x / QR_SCALE - 3), kotlin.math.abs(y / QR_SCALE - 3))
+            assertEquals(if (ring == 2) 0xffffff else 0, image.getRGB(border + x, border + y) and 0xffffff)
+        }
+    }
+
     @Test fun shareServesOnlySelectedReleaseAndCloses() {
         val lib = Library(temp.resolve("library"))
         val base = apk()
