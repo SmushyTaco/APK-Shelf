@@ -92,10 +92,14 @@ fun main(args: Array<String>) {
         val conclusion = page(locale, strings.line("installer.finished"), "APK Shelf", strings.line("distribution.launch"))
         val labels = "\"CLI_TITLE\" = ${title.quoted()};\n\"CLI_DESCRIPTION\" = ${detail.quoted()};\n"
         val names = locales(locale).filterNot { '@' in it }.map { it.replace('_', '-') } + locale
-        // Installer uses the top-level resources when no preferred localization matches.
-        val folders = names.distinct().map { "mac/$it.lproj" } + if (locale == "en") listOf("mac") else emptyList()
-        for (path in folders) {
-            val folder = output.resolve(path)
+        // Only the HTML pages have unlocalized fallbacks. English labels live in en.lproj.
+        val mac = output.resolve("mac")
+        if (locale == "en") {
+            mac.resolve("welcome.html").emit(welcome)
+            mac.resolve("conclusion.html").emit(conclusion)
+        }
+        for (name in names.distinct()) {
+            val folder = mac.resolve("$name.lproj")
             folder.resolve("Localizable.strings").emit(labels)
             folder.resolve("welcome.html").emit(welcome)
             folder.resolve("conclusion.html").emit(conclusion)

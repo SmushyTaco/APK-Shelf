@@ -19,6 +19,16 @@ class InstallerResourcesTest {
             tag to Properties().apply { file.reader(Charsets.UTF_8).use { load(it) } }
         }
 
+    @Test fun macInstallerKeepsEnglishLabelsInTheLocaleFolderAndFallbackPagesAtTheRoot() {
+        val mac = generated.resolve("mac")
+        val english = mac.resolve("en.lproj")
+        assertFalse(mac.resolve("Localizable.strings").exists())
+        assertTrue(english.resolve("Localizable.strings").isFile)
+        for (page in listOf("welcome.html", "conclusion.html")) {
+            assertEquals(english.resolve(page).readText(), mac.resolve(page).readText())
+        }
+    }
+
     @Test fun localizedPagesAndHelpersCoverEveryCatalog() {
         assertTrue(catalogs.size >= 59)
         val helpers = listOf("flatpak-cli.sh", "preinstall.sh", "install-desktop.sh", "open-installer.sh")
