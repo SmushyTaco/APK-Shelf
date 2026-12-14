@@ -91,7 +91,10 @@ fun main(args: Array<String>) {
         val welcome = page(locale, "APK Shelf", strings.summary, strings.description)
         val conclusion = page(locale, strings.line("installer.finished"), "APK Shelf", strings.line("distribution.launch"))
         val labels = "\"CLI_TITLE\" = ${title.quoted()};\n\"CLI_DESCRIPTION\" = ${detail.quoted()};\n"
-        val names = locales(locale).filterNot { '@' in it }.map { it.replace('_', '-') } + locale
+        // Keep legacy POSIX spellings in the shell helpers, but use BCP 47 names
+        // for macOS so aliases such as iw and he produce a single .lproj.
+        val names = locales(locale).filterNot { '@' in it }
+            .map { Locale.forLanguageTag(it.replace('_', '-')).toLanguageTag() } + locale
         // Only the HTML pages have unlocalized fallbacks. English labels live in en.lproj.
         val mac = output.resolve("mac")
         if (locale == "en") {

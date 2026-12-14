@@ -29,6 +29,14 @@ class InstallerResourcesTest {
         }
     }
 
+    @Test fun macUsesModernLanguageCodesAndPreservesRegionalVariants() {
+        val mac = generated.resolve("mac")
+        assertTrue(mac.resolve("he.lproj/Localizable.strings").isFile)
+        assertFalse(mac.resolve("iw.lproj").exists())
+        assertTrue("iw|iw-*)" in generated.resolve("preinstall.sh").readText())
+        assertEquals(mac.resolve("arz.lproj/welcome.html").readText(), mac.resolve("ar-EG.lproj/welcome.html").readText())
+    }
+
     @Test fun localizedPagesAndHelpersCoverEveryCatalog() {
         assertTrue(catalogs.size >= 59)
         val helpers = listOf("flatpak-cli.sh", "preinstall.sh", "install-desktop.sh", "open-installer.sh")
