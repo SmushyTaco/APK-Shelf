@@ -49,10 +49,31 @@ jobs:
           $result = & $cli list --json | ConvertFrom-Json
           if ($LASTEXITCODE -or !$result.ok -or $result.data.Count) { throw "CLI smoke test failed" }
           python -c "import subprocess,sys; s=subprocess.check_output([sys.argv[1], '--lang', 'ja', '--help']).decode('utf-8'); assert '表示言語' in s" $cli
+      - name: Run macOS tests with a temporary keychain
+        if: runner.os == 'macOS'
+        timeout-minutes: 12
+        run: |
+          keychain="$RUNNER_TEMP/apk-shelf-tests.keychain-db"
+          previous=$(security default-keychain -d user | sed -E 's/^[[:space:]]*"([^"]*)".*/\1/')
+          cleanup() {
+            security default-keychain -d user -s "$previous"
+            security delete-keychain "$keychain"
+          }
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          trap cleanup EXIT
+          security set-keychain-settings -lut 1200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security default-keychain -d user -s "$keychain"
+          unset password
+          bash ./gradlew --no-daemon --console=plain test
       - name: Build macOS app ZIP, DMG and PKG
         if: runner.os == 'macOS'
+        run: bash ./gradlew --no-daemon --console=plain packageAll
+      - name: Verify macOS packages and CLI
+        if: runner.os == 'macOS'
         run: |
-          bash ./gradlew --no-daemon test packageAll
+          set -o pipefail
           export APK_SHELF_HOME="$RUNNER_TEMP/empty shelf"
           cli="build/macos/APK Shelf.app/Contents/MacOS/apk-shelf"
           "$cli" --version

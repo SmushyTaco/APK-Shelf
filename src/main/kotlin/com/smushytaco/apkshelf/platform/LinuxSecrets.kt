@@ -17,6 +17,7 @@ internal object LinuxSecrets : KeyVault {
     private val gio = nativeLibrary("libgio-2.0.so.0")
     private val newToken = gio.function("g_cancellable_new", ADDRESS)
     private val cancel = gio.function("g_cancellable_cancel", null, ADDRESS)
+    private val getService = secret.function("secret_service_get_sync", ADDRESS, JAVA_INT, ADDRESS, ADDRESS)
     private val collection = secret.function("secret_collection_for_alias_sync", ADDRESS,
         ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS)
     private val locked = secret.function("secret_collection_get_locked", JAVA_INT, ADDRESS)
@@ -46,14 +47,19 @@ internal object LinuxSecrets : KeyVault {
     // Looking up its lock state does not prompt the user or create a test secret.
     override fun available(): Boolean = request(2000) { token ->
         Arena.ofConfined().use { arena ->
-            val proxy = collection.invokeExact(NULL, arena.allocateFrom("default"), 0, token, NULL) as MemorySegment
-            if (proxy == NULL) return@use false
+            // Some libsecret versions pass a null service straight through to the D-Bus alias lookup.
+            val service = getService.invokeExact(0, token, NULL) as MemorySegment
+            if (service == NULL) return@use false
             try {
-                val name = owner.invokeExact(proxy) as MemorySegment
-                if (name == NULL) return@use false
-                free.invoke(name)
-                (locked.invokeExact(proxy) as Int) == 0
-            } finally { unref.invoke(proxy) }
+                val proxy = collection.invokeExact(service, arena.allocateFrom("default"), 0, token, NULL) as MemorySegment
+                if (proxy == NULL) return@use false
+                try {
+                    val name = owner.invokeExact(proxy) as MemorySegment
+                    if (name == NULL) return@use false
+                    free.invoke(name)
+                    (locked.invokeExact(proxy) as Int) == 0
+                } finally { unref.invoke(proxy) }
+            } finally { unref.invoke(service) }
         }
     }
 

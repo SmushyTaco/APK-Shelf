@@ -102,6 +102,16 @@ tasks.named<JavaExec>("run") {
 tasks.test {
     classpath = classpath.minus(fxModules)
     useJUnitPlatform()
+    if (providers.environmentVariable("GITHUB_ACTIONS").orNull == "true") {
+        // Print the active test and dump its threads before interrupting a stalled worker.
+        testLogging {
+            events("started", "passed", "failed", "skipped")
+            showStandardStreams = true
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+        systemProperty("junit.jupiter.execution.timeout.test.method.default", "3 m")
+        systemProperty("junit.jupiter.execution.timeout.threaddump.enabled", "true")
+    }
     for (flag in listOf("APK_SHELF_NATIVE_TESTS", "APK_SHELF_UI_TESTS")) {
         inputs.property(flag, providers.environmentVariable(flag).orElse("false"))
     }

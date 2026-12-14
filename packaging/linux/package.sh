@@ -119,7 +119,7 @@ SH
     mv "$tmp/APK-Shelf.AppImage" "$output"
 else
     # A single-file Flatpak needs a composed catalog as well as the source MetaInfo.
-    appstreamcli compose --no-partial-urls --prefix=/ --origin="$id" --result-root="$prefix" \
+    appstreamcli compose --prefix=/ --origin="$id" --result-root="$prefix" \
         --data-dir="$prefix/share/app-info/xmls" --icons-dir="$prefix/share/app-info/icons/flatpak" \
         --components="$id" "$prefix"
     test -s "$prefix/share/app-info/xmls/$id.xml.gz"
