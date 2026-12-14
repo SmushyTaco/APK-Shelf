@@ -6,7 +6,7 @@ if [ -z "${SHELF_LANG:-}" ]; then
     exec /usr/bin/open -a Installer -- "$1"
 fi
 # Source-tree fallback. Use the generated helper to resolve all supported language names.
-shelf_lang=en
+shelf_languages='("en")'
 # INSTALLER_MESSAGES
 case $1 in /*) pkg=$1 ;; *) pkg=$PWD/$1 ;; esac
-exec /usr/bin/open -n -a Installer "$pkg" --args -AppleLanguages "(\"$shelf_lang\",\"en\")"
+exec /usr/bin/open -n -a Installer "$pkg" --args -AppleLanguages "$shelf_languages"

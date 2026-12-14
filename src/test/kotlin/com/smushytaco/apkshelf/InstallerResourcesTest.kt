@@ -37,6 +37,30 @@ class InstallerResourcesTest {
         assertEquals(mac.resolve("arz.lproj/welcome.html").readText(), mac.resolve("ar-EG.lproj/welcome.html").readText())
     }
 
+    @Test fun macInstallerCoversEveryCatalogWhenProductbuildKeepsOnlyAliases() {
+        val groups = generated.resolve("mac-locales.txt").readLines().map { it.split(' ') }
+        assertEquals(catalogs.keys.sorted(), groups.map { it.first() })
+        val mac = generated.resolve("mac")
+        val folders = mac.listFiles()!!.filter { it.isDirectory }.map { it.nameWithoutExtension }
+        assertEquals(folders.sorted(), groups.flatten().sorted())
+
+        // Folder names omitted by both Mac runners. Serbian Latin must remain separate.
+        val retained = folders - setOf("kmr", "sr-Cyrl", "no", "tl")
+        val helper = generated.resolve("open-installer.sh").readText()
+        for (names in groups) {
+            val tag = names.first()
+            val installed = names.filter { it in retained }
+            assertTrue(installed.isNotEmpty(), tag)
+            val preferences = (names + "en").distinct().joinToString(",") { "\"$it\"" }
+            assertTrue("$tag) shelf_languages='($preferences)'" in helper, tag)
+            for (name in installed) {
+                for (file in listOf("Localizable.strings", "welcome.html", "conclusion.html")) {
+                    assertEquals(mac.resolve("$tag.lproj/$file").readText(), mac.resolve("$name.lproj/$file").readText(), name)
+                }
+            }
+        }
+    }
+
     @Test fun localizedPagesAndHelpersCoverEveryCatalog() {
         assertTrue(catalogs.size >= 59)
         val helpers = listOf("flatpak-cli.sh", "preinstall.sh", "install-desktop.sh", "open-installer.sh")

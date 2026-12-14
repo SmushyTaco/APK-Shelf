@@ -85,23 +85,30 @@ fun main(args: Array<String>) {
             aliases[locale.replace('_', '-').lowercase()] = tag
         }
     }
+    // productbuild can keep any of a translation's .lproj names. Record the
+    // catalog tag first, followed by its equivalent macOS language tags.
+    val macNames = translations.keys.associateWith { tag ->
+        buildSet {
+            add(tag)
+            for (name in locales(tag)) {
+                if ('@' !in name) add(Locale.forLanguageTag(name.replace('_', '-')).toLanguageTag())
+            }
+        }
+    }
+    output.resolve("mac-locales.txt").emit(macNames.values.joinToString("\n", postfix = "\n") { it.joinToString(" ") })
     for ([locale, strings] in translations) {
         val title = strings.getProperty("cli.addPath").replace("{0}", "apk-shelf").replace("{1}", "/usr/local/bin")
         val detail = strings.getProperty("cli.terminal").replace("{0}", "apk-shelf")
         val welcome = page(locale, "APK Shelf", strings.summary, strings.description)
         val conclusion = page(locale, strings.line("installer.finished"), "APK Shelf", strings.line("distribution.launch"))
         val labels = "\"CLI_TITLE\" = ${title.quoted()};\n\"CLI_DESCRIPTION\" = ${detail.quoted()};\n"
-        // Keep legacy POSIX spellings in the shell helpers, but use BCP 47 names
-        // for macOS so aliases such as iw and he produce a single .lproj.
-        val names = locales(locale).filterNot { '@' in it }
-            .map { Locale.forLanguageTag(it.replace('_', '-')).toLanguageTag() } + locale
         // Only the HTML pages have unlocalized fallbacks. English labels live in en.lproj.
         val mac = output.resolve("mac")
         if (locale == "en") {
             mac.resolve("welcome.html").emit(welcome)
             mac.resolve("conclusion.html").emit(conclusion)
         }
-        for (name in names.distinct()) {
+        for (name in macNames.getValue(locale)) {
             val folder = mac.resolve("$name.lproj")
             folder.resolve("Localizable.strings").emit(labels)
             folder.resolve("welcome.html").emit(welcome)
@@ -154,6 +161,14 @@ fun main(args: Array<String>) {
         require("# Source-tree fallback" in source && "# INSTALLER_MESSAGES" in source)
         val helper = buildString {
             appendLine(resolver)
+            if (name == "macos/open-installer.sh") {
+                appendLine($$"case \"$shelf_lang\" in")
+                for ([tag, names] in macNames) {
+                    val languages = (names + "en").joinToString(",", "(", ")") { it.quoted() }
+                    appendLine("    $tag) shelf_languages=${languages.sh()} ;;")
+                }
+                appendLine("esac")
+            }
             if (messages.isNotEmpty()) {
                 appendLine("shelf_message() {")
                 appendLine($$"    case \"$1:$shelf_lang\" in")
