@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "com.smushytaco"
-version = "1.0.0"
+version = "1.0.1"
 repositories { mavenCentral() }
 val javaVersion = libs.versions.java.get().toInt()
 kotlin { jvmToolchain(javaVersion) }
@@ -68,6 +68,7 @@ dependencies {
         to.attribute(ARTIFACT_TYPE_ATTRIBUTE, "jar")
     }
     implementation(libs.gplayapi)
+    implementation(libs.argonlaneKotlin)
     implementation(libs.icu4j)
     implementation(libs.coroutines)
     implementation(libs.serializationJson)
@@ -422,11 +423,15 @@ fun installerHelper(task: String, target: String, source: String, suffix: String
 }
 
 val pkgHelper = installerHelper("packagePkgHelper", "macos", "open-installer.sh", "pkg-language")
+val macUninstaller = installerHelper("packageMacUninstaller", "macos", "uninstall.sh", "uninstall")
+if (host == "macos") {
+    portable.configure { dependsOn(macUninstaller) }
+}
 val packagePkg = tasks.register<Exec>("packagePkg") {
     group = "distribution"
     description = "Build a macOS installer with an optional command-line link."
     if (host == "macos") {
-        dependsOn(packageDesktop, pkgHelper)
+        dependsOn(packageDesktop, pkgHelper, macUninstaller)
         inputs.dir(image)
         inputs.dir("packaging/macos")
         inputs.files(generateInstallerText)
@@ -440,7 +445,9 @@ val packagePkg = tasks.register<Exec>("packagePkg") {
 val installers = when (host) {
     "windows" -> listOf(installer("msi", listOf("--win-menu", "--win-shortcut", "--win-shortcut-prompt", "--win-per-user-install",
         "--win-upgrade-uuid", "ed44bf2d-0a63-4f81-906d-b4200c09f8a2")))
-    "macos" -> listOf(packagePkg, installer("dmg", listOf("--mac-package-identifier", appId) + macSign))
+    "macos" -> listOf(packagePkg, installer("dmg", listOf("--mac-package-identifier", appId) + macSign).also {
+        it.configure { dependsOn(macUninstaller) }
+    })
     else -> listOf(linuxBundle("packageDeb", "deb"), linuxBundle("packageRpm", "rpm"))
 }
 tasks.register("packageInstaller") {

@@ -36,6 +36,8 @@ foreach ($file in $catalogs) {
     if ($count -lt 17) { throw "Incomplete MSI messages for $tag" }
 }
 $cases = @{ 'fr-CA'='fr'; 'zh-HK'='zh-Hant'; 'zh-CN'='zh-Hans'; 'sr-Latn-RS'='sr-Latn';
-    'pt'='pt-PT'; 'prs-AF'='fa-AF'; 'ar-EG'='arz'; 'ku-TR'='kmr'; 'xx-ZZ'='en' }
+    'pt'='pt-PT'; 'prs-AF'='fa-AF'; 'ar-EG'='arz'; 'ku-TR'='kmr'; 'xx-ZZ'='en'
+    'ka-GE'='ka'; 'mk-MK'='mk'; 'hy-AM'='hy'; 'hyw-LB'='hyw'; 'am-ET'='am'
+    'ti-ER'='ti'; 'ml-IN'='ml'; 'om-ET'='om'; 'sw-KE'='sw'; 'sw-TZ'='sw' }
 foreach ($tag in $cases.Keys) { $null = Test-SetupLanguage $tag $cases[$tag] }
 Write-Output "Verified $($catalogs.Count) Windows installer locales. Automatic choice was $automatic."

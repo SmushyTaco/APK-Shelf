@@ -20,6 +20,8 @@ On GitHub, open **Actions → Desktop packages**, select a successful run, and s
 
 For terminal access, select **Add apk-shelf to PATH** in the Windows MSI or the command-line component under **Customize** in the macOS PKG. DEB and RPM install the command automatically. See [CLI setup for every package](docs/cli.md#cli-installation-and-removal) and [Linux installation notes](docs/desktop.md#installation).
 
+On macOS, download the [uninstall script](docs/desktop.md#uninstall-on-macos) alongside the PKG, DMG or ZIP. Use `--dry-run` to preview removal. Your library and profiles are kept by default.
+
 ## Desktop tour
 
 ### Start with an APK you already have
@@ -65,7 +67,7 @@ Install Android SDK Platform-Tools, enable USB debugging on the phone and approv
 
 ### Customize your workspace
 
-In **Settings**, choose from [59 display languages and varieties](docs/languages.md), set the number of simultaneous downloads, or select an ADB executable. Changing the display language leaves your Google Play languages intact.
+In **Settings**, choose from [68 display languages and varieties](docs/languages.md), set the number of simultaneous downloads, or select an ADB executable. Changing the display language leaves your Google Play languages intact.
 
 Changing the library folder opens a different library after restart. Your existing files stay in their original folder. See [storage locations and backups](docs/desktop.md#settings-and-storage).
 

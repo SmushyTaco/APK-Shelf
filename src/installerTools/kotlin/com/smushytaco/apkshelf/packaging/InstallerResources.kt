@@ -19,6 +19,15 @@ private fun locales(tag: String) = when (tag) {
     "nb" -> listOf("nb", "no")
     "fil" -> listOf("fil", "tl")
     "he" -> listOf("he", "iw")
+    "ka" -> listOf("ka", "ka_GE")
+    "mk" -> listOf("mk", "mk_MK")
+    "hy" -> listOf("hy", "hy_AM")
+    "hyw" -> listOf("hyw", "hyw_LB")
+    "am" -> listOf("am", "am_ET")
+    "ti" -> listOf("ti", "ti_ER")
+    "ml" -> listOf("ml", "ml_IN")
+    "om" -> listOf("om", "om_ET")
+    "sw" -> listOf("sw", "sw_KE", "sw_TZ")
     "arz" -> listOf("arz", "ar_EG")
     "acm" -> listOf("acm", "ar_IQ")
     "apd" -> listOf("apd", "ar_SD")
@@ -154,7 +163,8 @@ fun main(args: Array<String>) {
         "            $key|$key-*) printf '%s' '$tag'; return ;;"
     }
     val resolver = packaging.resolve("locale.sh").readText().replace("            # LANGUAGE_CASES", cases)
-    for (name in listOf("linux/flatpak-cli.sh", "linux/install-desktop.sh", "macos/preinstall.sh", "macos/open-installer.sh")) {
+    for (name in listOf("linux/flatpak-cli.sh", "linux/install-desktop.sh", "macos/preinstall.sh",
+        "macos/open-installer.sh", "macos/uninstall.sh")) {
         val template = packaging.resolve(name)
         val source = template.readText()
         val messages = Regex("shelf_message ([a-zA-Z.]+)").findAll(source).map { it.groupValues[1] }.distinct().toList()

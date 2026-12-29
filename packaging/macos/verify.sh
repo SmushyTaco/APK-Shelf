@@ -37,5 +37,5 @@ while read -r canonical aliases; do
     fi
 done < build/generated/installer/mac-locales.txt
 echo "Found $count installer translations"
-test "$count" -ge 59
+test "$count" -ge 68
 exit "$failed"

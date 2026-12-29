@@ -10,7 +10,7 @@ Open **Settings → Display language** and search by native name, English name o
 
 ![My shelf with Arabic controls and right-to-left navigation](screenshots/arabic.png)
 
-APK Shelf offers 59 display languages and varieties, including nine Arabic varieties. Hebrew uses niqqud. Urdu, Dakhini and the Persian translations include vowel marks. Tajik uses Cyrillic. You can search the language picker without vowel marks or accents.
+APK Shelf offers 68 display languages and varieties, including nine Arabic varieties. Hebrew uses niqqud. Urdu, Dakhini and the Persian translations include vowel marks. Tajik uses Cyrillic. You can search the language picker without vowel marks or accents.
 
 | Display language | Saved tag | Formatting |
 | --- | --- | --- |
@@ -64,6 +64,19 @@ APK Shelf offers 59 display languages and varieties, including nine Arabic varie
 | Dutch | `nl` | `nl` |
 | Ukrainian | `uk` | `uk` |
 | Lithuanian | `lt` | `lt` |
+| Georgian | `ka` | `ka` |
+| Macedonian | `mk` | `mk` |
+| Eastern Armenian | `hy` | `hy` |
+| Western Armenian | `hyw` | `hy` |
+| Amharic | `am` | `am` |
+| Tigrinya (Eritrea) | `ti` | `ti` |
+| Malayalam | `ml` | `ml` |
+| Oromo | `om` | `om` |
+| Swahili | `sw` | `sw` |
+
+Eastern Armenian uses reformed spelling and Western Armenian uses traditional spelling. Each has its own translation. Both use Armenian number, date and plural rules. Oromo uses the Qubee alphabet. Swahili uses Kiswahili Sanifu for both Kenya and Tanzania. The nine translations from Georgian through Swahili await native-speaker review.
+
+Use the saved tag with the [CLI](cli.md). For example, `apk-shelf help list --lang hyw` shows help in Western Armenian for one command. Run `apk-shelf settings --display-language hyw` to save that choice for the desktop and CLI.
 
 With the system language selected, Portuguese without a region uses Brazilian Portuguese. Other Portuguese regions outside Brazil use the European Portuguese wording. For Chinese, an explicit script takes precedence. Otherwise APK Shelf uses ICU to infer the script from the region. For example, `zh-CN` uses Simplified Chinese and `zh-TW` uses Traditional Chinese. The regional settings still determine number and date formats. The translations from German through Lithuanian await native-speaker review.
 
@@ -108,15 +121,17 @@ The MSI uses the same UTF-8 catalogs as the app. The build combines the `install
 
 ## macOS installer language
 
-Open the PKG normally to use the language preferences of macOS Installer. The welcome page, completion page and optional command-line choice use APK Shelf’s 59 catalogs. Regional aliases cover common system locale names. The package includes English fallback resources. Apple supplies the navigation buttons, authentication prompts and any system diagnostics. DMG and ZIP use Finder’s own interface.
+Open the PKG normally to use the language preferences of macOS Installer. The welcome page, completion page and optional command-line choice use APK Shelf’s 68 catalogs. Regional aliases cover common system locale names. The package includes English fallback resources. Apple supplies the navigation buttons, authentication prompts and any system diagnostics. DMG and ZIP use Finder’s own interface.
 
 To request a different language for one launch, place the generated helper next to the PKG and substitute the downloaded filenames.
 
 ```sh
-SHELF_LANG=fr sh APK-Shelf-1.0.0-macos-arm64.pkg-language.sh APK-Shelf-1.0.0-macos-arm64.pkg
+SHELF_LANG=fr sh APK-Shelf-1.0.1-macos-arm64.pkg-language.sh APK-Shelf-1.0.1-macos-arm64.pkg
 ```
 
 The helper requests a new Installer process with a temporary AppleLanguages preference. macOS controls language matching and can ignore unsupported tags. This leaves system preferences and APK Shelf’s own language unchanged. Installation scripts run separately and use the locale available in the installer environment.
+
+The [macOS uninstaller](desktop.md#uninstall-on-macos) includes all 68 catalogs. It uses the shell locale unless you set `SHELF_LANG` or specify `--lang`, which takes precedence. For example, `bash APK-Shelf-1.0.1-macos-arm64.uninstall.sh --lang sw-KE --dry-run` previews removal in Swahili. The library deletion confirmation requires the literal word `DELETE` in every language. macOS supplies its own authorization prompts.
 
 ## Linux installer language
 

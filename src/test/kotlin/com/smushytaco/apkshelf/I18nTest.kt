@@ -77,6 +77,35 @@ class I18nTest {
         assertEquals(seen, I18n.supported.toSet())
     }
 
+    @Test
+    fun displayLanguagesKeepTheirCatalogAcrossSettingsAndRegionalFallback(@TempDir temp: Path) {
+        val names = mapOf(
+            "ka-GE" to "ქართული", "mk-MK" to "македонски", "hy-AM" to "Արևելահայերեն",
+            "hyw-LB" to "Արեւմտահայերէն", "am-ET" to "አማርኛ", "ti-ER" to "ትግርኛ",
+            "ml-IN" to "മലയാളം", "om-ET" to "Afaan Oromoo", "sw-KE" to "Kiswahili", "sw-TZ" to "Kiswahili"
+        )
+        for ((region, name) in names) {
+            val system = Locale.forLanguageTag(region)
+            val tag = system.language
+            val choice = DisplayLanguage(I18n.supported.single { it.toLanguageTag() == tag })
+            assertTrue(choice.matches(name), tag)
+            Settings(displayLanguage = choice.tag).save(temp)
+            val saved = I18n.resolve(Settings.load(temp).displayLanguage)
+            assertEquals(choice.locale, saved)
+            assertEquals(system, I18n.resolve(null, system))
+            val bundle = entries(folder.resolve("messages_$tag.properties"))
+            for (locale in listOf(saved, system)) {
+                val catalog = I18n.Catalog(locale)
+                assertEquals(if (tag == "hyw") Locale.forLanguageTag("hy") else locale, catalog.formatLocale)
+                for (key in listOf("nav.settings", "cli.help", "installer.finished")) {
+                    assertEquals(bundle.getValue(key), catalog.message(key, emptyArray()), "$locale $key")
+                }
+                val pattern = bundle.getValue("common.installing")
+                assertEquals(pattern.replace("{0}", "demo.apk"), catalog.message("common.installing", arrayOf("demo.apk")), tag)
+            }
+        }
+    }
+
     @Test fun arabicVarietiesHaveVocalizedTextAndUseArabicPluralRules() {
         val tags = listOf("ar", "arz", "apc", "afb", "acm", "ary", "arq", "aeb", "apd")
         val english = entries(folder.resolve("messages.properties"))

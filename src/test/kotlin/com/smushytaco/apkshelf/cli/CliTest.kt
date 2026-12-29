@@ -43,11 +43,14 @@ class CliTest {
     @Test fun helpAndCompletionUseSameCommandsAcrossLanguages() {
         try {
             for (locale in I18n.supported) {
-                I18n.select(locale.toLanguageTag())
+                val tag = locale.toLanguageTag()
+                I18n.select(tag)
                 val help = Arguments(emptyArray()).manual()
                 for (command in commands.keys) assertTrue(help.contains("apk-shelf $command"))
+                val releases = tr("shelf.releases")
+                I18n.select("en")
+                assertTrue(run("help", "list", "--lang", tag).toString().contains(releases), tag)
             }
-            assertTrue(run("help", "list", "--lang", "es").toString().contains(tr("shelf.releases")))
             for (shell in listOf("bash", "fish", "powershell", "zsh")) {
                 val text = run("completion", shell).toString()
                 commands.keys.forEach { assertTrue(it in text) }

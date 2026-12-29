@@ -13,11 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: windows-2022, target: windows-x64 }
-          - { runner: macos-15-intel, target: macos-x64 }
-          - { runner: macos-15, target: macos-arm64 }
-          - { runner: ubuntu-24.04, target: linux-x64 }
-          - { runner: ubuntu-24.04-arm, target: linux-arm64 }
+          - { runner: windows-2025, target: windows-x64 }
+          - { runner: macos-26-intel, target: macos-x64 }
+          - { runner: macos-26, target: macos-arm64 }
+          - { runner: ubuntu-26.04, target: linux-x64 }
+          - { runner: ubuntu-26.04-arm, target: linux-arm64 }
     env:
       APK_SHELF_UI_TESTS: 'true'
       APK_SHELF_NATIVE_TESTS: 'true'
@@ -96,6 +96,38 @@ jobs:
           "$RUNNER_TEMP/cli bin/apk-shelf" --version
           "$cli" uninstall-cli --bin "$RUNNER_TEMP/cli bin"
           test ! -L "$RUNNER_TEMP/cli bin/apk-shelf"
+      - name: Verify localized macOS uninstaller against a disposable PKG payload
+        if: runner.os == 'macOS'
+        run: |
+          helper=$(echo build/distributions/*.uninstall.sh)
+          test -x "$helper"
+          cmp "$helper" build/generated/installer/uninstall.sh
+          bash packaging/macos/test-uninstall.sh "$helper"
+          scratch=$(mktemp -d)
+          scratch=$(cd "$scratch" && pwd -P)
+          trap 'rm -rf "$scratch"' EXIT
+          export HOME="$scratch/home"
+          export APK_SHELF_HOME="$HOME/Library/Application Support/APK Shelf"
+          app="$scratch/APK Shelf.app"
+          bin="$scratch/CLI tools"
+          ditto "$RUNNER_TEMP/expanded/Application.pkg/Payload/APK Shelf.app" "$app"
+          cli="$app/Contents/MacOS/apk-shelf"
+          mkdir -p "$HOME"
+          "$cli" list --json
+          "$cli" install-cli --bin "$bin"
+          test -L "$bin/apk-shelf"
+          test -f "$APK_SHELF_HOME/shelf.sqlite"
+          options=(--app "$app" --bin "$bin" --purge)
+          bash "$helper" "${options[@]}" --dry-run --lang ja > "$scratch/plan"
+          grep -Fq 'プレビューのみ' "$scratch/plan"
+          grep -Fq "$bin/apk-shelf" "$scratch/plan"
+          test -x "$cli"
+          test -L "$bin/apk-shelf"
+          printf 'y\nDELETE\n' | bash "$helper" "${options[@]}"
+          test ! -e "$app"
+          test ! -L "$bin/apk-shelf"
+          test ! -e "$bin/.apk-shelf-cli-owner"
+          test ! -e "$APK_SHELF_HOME/shelf.sqlite"
       - name: Install Linux packaging dependencies
         if: runner.os == 'Linux'
         run: |

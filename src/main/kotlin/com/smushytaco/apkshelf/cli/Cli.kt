@@ -180,7 +180,7 @@ internal class Cli(
             if (!input.help && !input.has("version")) output.configure(input, clipboard)
             input["lang"]?.let { I18n.select(displayTag(it)) }
             when {
-                input.has("version") -> output.text("APK Shelf 1.0.0")
+                input.has("version") -> output.text("APK Shelf 1.0.1")
                 input.help -> output.text(input.manual())
                 name == "shell" -> return this.shell(input, output, settings)
                 else -> runBlocking { Invocation(input, output, base, settings, env, shell, dispatchers).run() }

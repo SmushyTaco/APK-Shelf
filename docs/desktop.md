@@ -26,6 +26,36 @@ Use Command on macOS and Ctrl elsewhere. Hold that key and press 1–5 to naviga
 
 See [CLI setup](cli.md#cli-installation-and-removal) to use `apk-shelf` from a terminal. See [Languages](languages.md) for installer language overrides.
 
+## Uninstall on macOS
+
+Quit APK Shelf and stop any running CLI commands. Download the `.uninstall.sh` file alongside the PKG, DMG or ZIP. Open Terminal in the download folder and substitute the filename you downloaded. The script works on both Intel and Apple Silicon.
+
+```sh
+helper=./APK-Shelf-1.0.1-macos-arm64.uninstall.sh
+bash "$helper" --dry-run
+bash "$helper"
+```
+
+Run it as your usual macOS user. The script asks for administrator authorization when needed for the system installation. It checks the bundle identifier before removing `/Applications/APK Shelf.app`, removes the optional `/usr/local/bin/apk-shelf` link only when it targets that app, and forgets APK Shelf’s app and CLI package receipts. It also checks the current user’s CLI ownership marker and the exact Bash, Zsh and Fish startup blocks installed by APK Shelf.
+
+**Normal removal keeps your settings, saved profiles, Keychain entries, downloaded files and library index.** Use `--app "$HOME/Applications/APK Shelf.app"` for a copy installed there. A custom app path leaves the system link and PKG receipts alone. Add `--bin "$HOME/bin"` if you used that directory with `install-cli`.
+
+### Optional data removal
+
+Back up your library first. Run the preview **before removing the app**. The app is needed to verify and delete each Keychain-backed profile. If a key is inaccessible, resolve the problem and retry while the app is still installed.
+
+```sh
+bash "$helper" --dry-run --purge
+bash "$helper" --purge
+```
+
+- `--purge` removes the settings saved in `~/Library/Application Support/APK Shelf`, recognized profiles in the selected library, the startup selection and the Keychain items belonging to those profiles. Copies of a profile that share its key will also lose access.
+- By default, the script checks the library in that same folder. For a custom library, pass its absolute path explicitly, for example `--purge --library "$HOME/My shelf"`. The script does not follow a saved folder preference or `APK_SHELF_HOME` to discover other data. Settings in a custom home stay there.
+- To delete the selected library, type **DELETE** at the separate prompt. Press Return to keep it. This deletes the database and indexed APK and OBB files. It leaves exports, unrelated files and other libraries alone.
+- `--yes` skips the prompts and always keeps the library, even with `--purge`. System removal in this mode requires existing administrator authorization. Run `sudo -v` first if necessary, then run the script as your usual user.
+
+Use `--help` for the options and [`--lang`](languages.md#macos-installer-language) to change the language.
+
 ## Library
 
 - **Import** one or more APKs, or drop a directory onto My shelf. Select the base APK, splits and optional expansion files together. Imported OBB extensions are stored as lowercase `.obb`, including those inside archives. You can also import ZIP-based APKM, XAPK and SAI-style APKS files containing one device variant each. Select plain ZIP files individually to import them. Directory scans skip generic ZIPs. For a Google bundletool APK set, extract the desired variant first. Encrypted archives are unsupported. The library identifies releases from their manifests, deduplicates identical file sets and keeps the originals in place.
@@ -83,7 +113,8 @@ Share only on a trusted network. Anyone who can reach the temporary HTTP link ca
 - **Automatic sign-in** uses Windows DPAPI, Apple Keychain or Linux Secret Service. Choose the system option, give the profile a name, check **Sign in automatically on startup** and save. Anyone with access to your unlocked desktop session may be able to open that profile. Use a separate password on shared logins.
 - Windows keeps the existing DPAPI format. On macOS and Linux, the vault holds a random key per profile and the local file contains an AES-256-GCM encrypted session. Keep the original account and vault available. Copying the file alone does not transfer the key. Linux needs libsecret and a running, unlocked Secret Service provider, such as GNOME Keyring. APK Shelf checks the default Linux keyring without prompting for an unlock. If it is locked, missing or unresponsive, the save dialog selects password protection and hides automatic sign-in. If access fails while saving, the dialog reopens with your chosen profile name and asks for a password. You can cancel and keep using the current session. Unlock the keyring and reopen Profiles to retry system protection. A password cannot unlock an existing keyring-protected profile.
 - Linux keyring checks wait up to two seconds. Individual reads, writes and removals wait up to six seconds each. A save can involve several calls, including verification and cleanup. APK Shelf requests cancellation on timeout and limits how many native operations may remain blocked.
-- **Profile password** keeps a portable, manually unlocked copy encrypted with AES-256-GCM and a password-derived key (PBKDF2-HMAC-SHA256). Existing password profiles still work. To enable automatic sign-in for one of them, unlock it and save the current session under a new name with system protection. The original stays intact.
+- **Profile password** keeps a portable, manually unlocked copy encrypted with AES-256-GCM. Starting with APK Shelf 1.0.1, [ArgonLane](https://github.com/SmushyTaco/ArgonLane) derives the key using Argon2id v1.3 with 64 MiB of memory, three passes, four lanes and a fresh 16-byte salt per save. To enable automatic sign-in, unlock the profile and save the session under a new name with system protection.
+- **Upgrading from 1.0.0** — The first successful sign-in with a PBKDF2-protected profile automatically re-encrypts it using Argon2id with the same password. APK Shelf 1.0.0 cannot open new or upgraded password profiles. Update other installations before sharing a profile file. System-protected profiles are unchanged.
 - In **Profiles**, select a system-protected profile and **Use at startup** to change the default, or choose **Turn off automatic sign-in**. Deleting the startup profile also turns off automatic sign-in. **Use guest** changes only the current session.
 - The desktop app opens My shelf while validating the selected Play session. It uses the saved device profile and locale, and renews expired sessions when possible. If a profile is missing, locked to another account or computer, or Play cannot validate it, the app stays in guest mode. Reopen the profile to retry. Revoked credentials may require a new sign-in.
 

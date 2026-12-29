@@ -27,7 +27,7 @@ The command is included in every app. PATH integration makes it available by nam
 
 On macOS and Linux, `install-cli` creates a link in `~/.local/bin`. Add `--shell bash`, `--shell zsh` or `--shell fish` to explicitly add that directory to the shell’s startup configuration. This edits `~/.bashrc`, `~/.zshrc` or `~/.config/fish/conf.d/apk-shelf.fish`. Use the same option with `uninstall-cli` to remove the managed block. Alternatively choose a directory already on PATH with `--bin DIR`. The Flatpak helper uses `~/.local/bin` or the host's `APK_SHELF_BIN` override. It leaves shell configuration alone.
 
-The per-user removal command leaves installer-managed entries alone. In Windows, uninstall the MSI to remove its entry. For the system-wide macOS PKG link, verify the target with `readlink /usr/local/bin/apk-shelf` before removing it during app removal. Linux opens the GUI when launched without arguments. Both desktop and console launchers accept commands.
+The per-user removal command leaves installer-managed entries alone. In Windows, uninstall the MSI to remove its entry. For a full [macOS uninstall](desktop.md#uninstall-on-macos), use the generated `.uninstall.sh` script. It checks the system-wide PKG link, package receipts, user link and managed shell blocks. Pass the same `--bin DIR` if you installed a link in a custom directory. Linux opens the GUI when launched without arguments. Both desktop and console launchers accept commands.
 
 ## Interactive shell
 
@@ -132,6 +132,8 @@ apk-shelf settings --exports default
 ```
 
 `--guest` ignores credentials and startup. `--profile NAME` explicitly opens a profile. Otherwise Play operations use credentials supplied in the environment, then the configured startup profile, then guest access if neither is configured. An explicit or automatic profile that fails to open returns an error. Changing `--device-profile` or `--languages` on a saved session updates that profile after reconnection. The first language is the primary one.
+
+Opening a password profile from APK Shelf 1.0.0 [upgrades it to Argon2id](desktop.md#sessions-and-profiles) after successful sign-in. The password stays the same. New and upgraded password profiles require APK Shelf 1.0.1 or later.
 
 Supply `APK_SHELF_EMAIL` with exactly one of `APK_SHELF_AAS_TOKEN` or `APK_SHELF_PLAY_ACCESS_TOKEN` via your own secure environment. Avoid putting secrets in command arguments, scripts or shell history. `profile-save NAME` uses those credentials or an explicit `--profile` as its source. It defaults to system storage when available and otherwise requests a password. If a protected save fails because the OS vault is unavailable, the interactive prompt offers password protection without automatic sign-in. Unattended `--system` and `--startup` operations fail if the provider is unavailable. `--password` selects password protection. Only system-protected profiles can use `--startup`. A password prompt uses a terminal with hidden input. For unattended use supply `APK_SHELF_PROFILE_PASSWORD`. When copying from `--profile` to a new password profile, supply the destination password in `APK_SHELF_NEW_PROFILE_PASSWORD`.
 

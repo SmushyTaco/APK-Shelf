@@ -24,6 +24,12 @@ The Gradle configuration cache is enabled by default in `gradle.properties`. Plu
 
 The desktop workflow in `.github/workflows/desktop.yml` builds on five native runners, runs tests, and attaches packages to the workflow run. It does not publish releases. For local UI smoke tests set `APK_SHELF_UI_TESTS=true` and run `test` on a desktop. On macOS and Linux, `APK_SHELF_NATIVE_TESTS=true` also writes, reads and deletes a temporary test key using the current account's vault. The ordinary tests use an in-memory vault on those systems.
 
+## macOS uninstaller
+
+Run `./gradlew packageMacUninstaller` on any host to generate a standalone Bash script with all 68 translations. On macOS, `packagePortable`, `packageDmg` and `packagePkg` also generate `build/distributions/APK-Shelf-<version>-macos-<cpu>.uninstall.sh`. Ship it alongside the packages for that architecture. Other hosts write a preview to `build/installer-preview/uninstall.sh`. The template in `packaging/macos` deliberately refuses to run until the build embeds the translations.
+
+On macOS, run `bash packaging/macos/test-uninstall.sh build/distributions/*.uninstall.sh` with one generated script in the directory. The tests use a temporary home and simulated system paths. Both Intel and Apple Silicon CI jobs also run the unmodified script against a disposable copy of the expanded PKG, using the packaged CLI to create a library and install a link. See [Uninstall on macOS](desktop.md#uninstall-on-macos) for the removal options.
+
 ## Linux icons
 
 All five Linux packages include the scalable SVG and square PNGs rendered directly from it at 32, 48, 64, 128, 256 and 512 pixels. DEB, RPM, TAR.GZ and AppImage also include a 1024 px PNG in the `hicolor/512x512@2/apps` slot for double-density displays. Desktops choose the artwork by name, size and scale. The launcher and AppImage thumbnail use a 512 px PNG.
@@ -39,6 +45,7 @@ All application and test sources use Kotlin under `com.smushytaco.apkshelf`. The
 | JavaFX Controls | 27.0.1.1 | Desktop interface |
 | ICU4J | 79.1 | Localized messages, number formatting, plural rules and text direction |
 | SQLite JDBC | 3.55.0.0 | Catalog |
+| [ArgonLane Kotlin](https://github.com/SmushyTaco/ArgonLane) (`argonlane-kotlin`) | 1.0.0 | Argon2id key derivation for password-protected profiles |
 | Java Foreign Function & Memory API | JDK 25 | DPAPI, Keychain, Secret Service and native Downloads folder lookup |
 | Okapi Barcode | 0.6.0 | QR codes |
 | ARSCLib | 1.4.0 | Binary manifests and Android resources |

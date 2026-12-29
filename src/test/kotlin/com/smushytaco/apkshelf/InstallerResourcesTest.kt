@@ -12,6 +12,7 @@ class InstallerResourcesTest {
     private val generated = File("build/generated/installer")
     private val linux = generated.resolve("linux")
     private val id = "com.smushytaco.apkshelf"
+    private val regions = listOf("ka_GE", "mk_MK", "hy_AM", "hyw_LB", "am_ET", "ti_ER", "ml_IN", "om_ET", "sw_KE", "sw_TZ")
     private val catalogs = File("src/main/resources/com/smushytaco/apkshelf/lang").listFiles()!!
         .filter { it.name.startsWith("messages") && it.extension == "properties" }
         .associate { file ->
@@ -40,6 +41,10 @@ class InstallerResourcesTest {
     @Test fun macInstallerCoversEveryCatalogWhenProductbuildKeepsOnlyAliases() {
         val groups = generated.resolve("mac-locales.txt").readLines().map { it.split(' ') }
         assertEquals(catalogs.keys.sorted(), groups.map { it.first() })
+        for (region in regions) {
+            val group = groups.single { it.first() == region.substringBefore('_') }
+            assertTrue(region.replace('_', '-') in group, region)
+        }
         val mac = generated.resolve("mac")
         val folders = mac.listFiles()!!.filter { it.isDirectory }.map { it.nameWithoutExtension }
         assertEquals(folders.sorted(), groups.flatten().sorted())
@@ -62,8 +67,8 @@ class InstallerResourcesTest {
     }
 
     @Test fun localizedPagesAndHelpersCoverEveryCatalog() {
-        assertTrue(catalogs.size >= 59)
-        val helpers = listOf("flatpak-cli.sh", "preinstall.sh", "install-desktop.sh", "open-installer.sh")
+        assertTrue(catalogs.size >= 68)
+        val helpers = listOf("flatpak-cli.sh", "preinstall.sh", "install-desktop.sh", "open-installer.sh", "uninstall.sh")
             .map { generated.resolve(it).readText() }
         val xml = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         for ([tag, strings] in catalogs) {
@@ -89,6 +94,23 @@ class InstallerResourcesTest {
                 assertFalse('\r' in script)
             }
             assertTrue("cli.existing:$tag)" in helpers[0] && "cli.existing:$tag)" in helpers[1], tag)
+        }
+    }
+
+    @Test
+    fun uninstallerIncludesEveryLocalizedPromptAndQuotesItAsData() {
+        val script = generated.resolve("uninstall.sh").readText()
+        val template = File("packaging/macos/uninstall.sh").readText()
+        val keys = Regex("shelf_message ([a-zA-Z.]+)").findAll(template).map { it.groupValues[1] }.toSet()
+        assertTrue(keys.containsAll(listOf("uninstall.preview", "uninstall.keep", "uninstall.confirm",
+            "shelf.thisDeletesTheArchivedFiles", "profiles.savedProfiles", "installer.finished")))
+        assertFalse(script.contains("Source-tree fallback"))
+        for ((tag, strings) in catalogs) {
+            assertTrue("DELETE" in strings.getProperty("uninstall.confirm"), tag)
+            for (key in keys) {
+                val value = strings.getProperty(key).replace("%", "%%").replace("'", "'\\''")
+                assertTrue("$key:$tag) printf '$value\\n' ;;" in script, "$tag $key")
+            }
         }
     }
 
@@ -133,5 +155,10 @@ class InstallerResourcesTest {
         assertEquals(summaries["arz"], summaries["ar_EG"])
         assertEquals(summaries["zh_TW"], summaries["zh_HK"])
         assertEquals(summaries["sr@latin"], summaries["sr_RS@latin"])
+        for (region in regions) {
+            val tag = region.substringBefore('_')
+            assertEquals(summaries.getValue(tag), summaries[region], region)
+            assertEquals(descriptions.getValue(tag), descriptions[region], region)
+        }
     }
 }
